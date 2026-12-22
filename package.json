@@ -1,0 +1,8 @@
+{
+  "name": "whatsapp-webhook",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mongodb": "^6.0.0"
+  }
+}
