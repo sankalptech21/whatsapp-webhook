@@ -1,3 +1,32 @@
+import { hasDb, saveMessage, saveStatus, sendToWhatsApp } from "./_lib.js";
+
+// Turn any incoming WhatsApp message into { kind, text }
+function readIncoming(msg) {
+  switch (msg.type) {
+    case "text":
+      return { kind: "text", text: msg.text?.body || "" };
+    case "interactive": {
+      const r = msg.interactive?.button_reply || msg.interactive?.list_reply;
+      return { kind: "reply", text: r ? `🔘 ${r.title}` : "[interactive reply]" };
+    }
+    case "button":
+      return { kind: "reply", text: `🔘 ${msg.button?.text || ""}` };
+    case "image":
+    case "video":
+    case "document":
+    case "audio":
+    case "sticker": {
+      const m = msg[msg.type] || {};
+      const label = { image: "📷 Photo", video: "🎥 Video", document: "📄 Document", audio: "🎵 Audio", sticker: "🙂 Sticker" }[msg.type];
+      return { kind: msg.type, text: m.caption ? `${label}: ${m.caption}` : label };
+    }
+    case "location":
+      return { kind: "location", text: `📍 Location ${msg.location?.latitude}, ${msg.location?.longitude}` };
+    default:
+      return { kind: msg.type || "unknown", text: `[${msg.type || "unknown"} message]` };
+  }
+}
+
 export default async function handler(req, res) {
   // 1) Meta verification (GET)
   if (req.method === "GET") {
@@ -13,46 +42,43 @@ export default async function handler(req, res) {
   // 2) Incoming events (POST)
   if (req.method === "POST") {
     try {
-      const value = req.body?.entry?.[0]?.changes?.[0]?.value;
+      for (const entry of req.body?.entry || []) {
+        for (const change of entry.changes || []) {
+          const value = change.value || {};
 
-      // Incoming customer message
-      const msg = value?.messages?.[0];
-      if (msg) {
-        const name = value?.contacts?.[0]?.profile?.name || "Unknown";
-        const from = msg.from;
-        const text = msg.type === "text" ? msg.text.body : `[${msg.type} message]`;
+          for (const msg of value.messages || []) {
+            const contact = (value.contacts || []).find((c) => c.wa_id === msg.from);
+            const name = contact?.profile?.name || "";
+            const { kind, text } = readIncoming(msg);
+            console.log(`📩 From: ${name || "Unknown"} (${msg.from}) | ${text}`);
 
-        console.log(`📩 From: ${name} (${from}) | Message: ${text}`);
-
-        // Optional auto-reply (only if token + phone number ID are set)
-        if (process.env.WHATSAPP_TOKEN && process.env.PHONE_NUMBER_ID) {
-          const version = process.env.GRAPH_VERSION || "v21.0";
-          await fetch(
-            `https://graph.facebook.com/${version}/${process.env.PHONE_NUMBER_ID}/messages`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                messaging_product: "whatsapp",
-                to: from,
-                type: "text",
-                text: { body: `Hi ${name}! Thanks for your message: "${text}"` },
-              }),
+            if (hasDb()) {
+              await saveMessage(msg.from, {
+                id: msg.id, dir: "in", kind, text, ts: Number(msg.timestamp) * 1000 || Date.now(),
+              }, name);
             }
-          );
+
+            // Optional auto-reply: set AUTO_REPLY=true in Vercel to enable
+            if (process.env.AUTO_REPLY === "true" && process.env.WHATSAPP_TOKEN) {
+              const reply = `Hi ${name || "there"}! Thanks for your message. We'll reply soon.`;
+              const out = await sendToWhatsApp({
+                messaging_product: "whatsapp", to: msg.from, type: "text", text: { body: reply },
+              });
+              if (hasDb()) {
+                await saveMessage(msg.from, { id: out.messages?.[0]?.id, dir: "out", kind: "text", text: reply });
+              }
+            }
+          }
+
+          for (const st of value.statuses || []) {
+            const errTitle = st.errors?.[0]?.title;
+            console.log(`📬 Status: ${st.status} | To: ${st.recipient_id}${errTitle ? " | " + errTitle : ""}`);
+            if (hasDb()) await saveStatus(st.recipient_id, st.id, st.status, errTitle);
+          }
         }
       }
-
-      // Delivery status updates
-      const status = value?.statuses?.[0];
-      if (status) {
-        console.log(`📬 Status: ${status.status} | To: ${status.recipient_id}`);
-      }
     } catch (err) {
-      console.error("Error:", err);
+      console.error("Webhook error:", err);
     }
     return res.status(200).send("EVENT_RECEIVED");
   }
