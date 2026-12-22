@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SankalpTech · WhatsApp Inbox</title>
+<style>
+  :root{
+    --bg:#eae6df; --panel:#ffffff; --side:#ffffff; --line:#e9edef; --text:#111b21; --muted:#667781;
+    --brand:#00a884; --brand-dark:#008069; --in:#ffffff; --out:#d9fdd3; --chatbg:#efeae2; --chip:#f0f2f5;
+    --danger:#d93025; --shadow:0 1px .5px rgba(11,20,26,.13);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b141a; --panel:#111b21; --side:#111b21; --line:#222d34; --text:#e9edef; --muted:#8696a0;
+      --in:#202c33; --out:#005c4b; --chatbg:#0b141a; --chip:#202c33; }
+  }
+  *{box-sizing:border-box} html,body{margin:0;height:100%;font-family:Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .app{display:flex;height:100vh;max-width:1500px;margin:0 auto;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  /* Sidebar */
+  .side{width:360px;min-width:280px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--side)}
+  .side-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--chip)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .logo{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);display:grid;place-items:center;color:#fff;font-weight:800}
+  .icon-btn{border:0;background:transparent;padding:8px 10px;border-radius:8px;color:var(--muted)}
+  .icon-btn:hover{background:rgba(127,127,127,.15)}
+  .search{padding:8px 12px;border-bottom:1px solid var(--line)}
+  .search input{width:100%;padding:9px 14px;border-radius:8px;border:0;background:var(--chip)}
+  .chats{flex:1;overflow:auto}
+  .chat-item{display:flex;gap:12px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:transparent}
+  .chat-item:hover,.chat-item.active{background:var(--chip)}
+  .avatar{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;background:#7f66ff}
+  .ci-main{flex:1;min-width:0}
+  .ci-top{display:flex;justify-content:space-between;gap:8px}
+  .ci-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ci-time{font-size:12px;color:var(--muted);flex:none}
+  .ci-bottom{display:flex;justify-content:space-between;gap:8px;margin-top:3px}
+  .ci-last{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{background:var(--brand);color:#fff;border-radius:12px;font-size:12px;padding:1px 7px;flex:none}
+  .empty{padding:30px 20px;color:var(--muted);text-align:center;font-size:14px}
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--chatbg)}
+  .main-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--chip);border-left:1px solid var(--line)}
+  .main-head .who{flex:1;min-width:0}
+  .main-head .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .main-head .who span{font-size:13px;color:var(--muted)}
+  .back{display:none}
+  .banner{margin:8px auto 0;max-width:640px;font-size:13px;padding:8px 12px;border-radius:8px;background:#fff3c4;color:#5c4400;text-align:center}
+  .msgs{flex:1;overflow:auto;padding:16px 6%;display:flex;flex-direction:column;gap:4px;
+    background-image:radial-gradient(rgba(127,127,127,.12) 1px,transparent 1px);background-size:22px 22px}
+  .day{align-self:center;background:var(--panel);color:var(--muted);font-size:12px;padding:4px 10px;border-radius:8px;margin:8px 0;box-shadow:var(--shadow)}
+  .bubble{max-width:min(70%,480px);padding:6px 8px 4px 9px;border-radius:8px;box-shadow:var(--shadow);position:relative;word-wrap:break-word;white-space:pre-wrap}
+  .bubble.in{align-self:flex-start;background:var(--in);border-top-left-radius:0}
+  .bubble.out{align-self:flex-end;background:var(--out);border-top-right-radius:0}
+  .meta{font-size:11px;color:var(--muted);text-align:right;margin-top:2px;display:flex;justify-content:flex-end;gap:4px;align-items:center}
+  .tick{font-size:12px;letter-spacing:-3px}
+  .tick.read{color:#53bdeb}
+  .tick.failed{color:var(--danger);letter-spacing:0}
+  .err{font-size:12px;color:var(--danger);margin-top:2px}
+  /* WhatsApp-style card */
+  .card{padding:0;overflow:hidden;white-space:normal}
+  .card img{display:block;width:100%;max-height:260px;object-fit:cover;background:#ccc}
+  .card .c-head{font-weight:700;padding:8px 9px 0}
+  .card .c-body{padding:6px 9px 2px;white-space:pre-wrap}
+  .card .c-foot{padding:0 9px;font-size:12px;color:var(--muted)}
+  .card .meta{padding:0 8px 4px}
+  .card .c-btns{border-top:1px solid rgba(127,127,127,.25)}
+  .card .c-btn{display:block;text-align:center;padding:9px;color:#027eb5;font-weight:600;border-top:1px solid rgba(127,127,127,.18)}
+  .card .c-btn:first-child{border-top:0}
+  @media (prefers-color-scheme: dark){ .card .c-btn{color:#53bdeb} .banner{background:#3b3000;color:#ffe9a3} }
+  /* Composer */
+  .composer{background:var(--chip);border-top:1px solid var(--line);padding:8px 12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .tab{border:1px solid var(--line);background:var(--panel);padding:5px 11px;border-radius:16px;font-size:13px}
+  .tab[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-bottom:6px}
+  .fields input,.fields textarea,.fields select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  .fields .wide{grid-column:1/-1}
+  .fields label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+  .send-row{display:flex;gap:8px;align-items:flex-end}
+  .send-row textarea{flex:1;resize:none;min-height:42px;max-height:140px;padding:10px 12px;border-radius:10px;border:0;background:var(--panel)}
+  .send{background:var(--brand);color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:18px;flex:none}
+  .send:disabled{opacity:.5;cursor:not-allowed}
+  .status-line{font-size:12px;min-height:16px;margin-top:4px;color:var(--muted)}
+  .status-line.bad{color:var(--danger)}
+  .placeholder{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
+  .placeholder h2{color:var(--text);font-weight:400}
+  /* Login */
+  .login{position:fixed;inset:0;background:linear-gradient(160deg,#00a884 0 220px,var(--bg) 220px);display:grid;place-items:center;padding:16px;z-index:10}
+  .login form{background:var(--panel);padding:28px;border-radius:12px;width:min(380px,100%);box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .login h1{font-size:20px;margin:0 0 6px}
+  .login p{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .login input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);margin-bottom:10px}
+  .primary{background:var(--brand);color:#fff;border:0;padding:10px 16px;border-radius:8px;width:100%;font-weight:600}
+  .hidden{display:none!important}
+  @media (max-width:760px){
+    .side{width:100%;min-width:0;border-right:0}
+    .app.chat-open .side{display:none}
+    .app:not(.chat-open) .main{display:none}
+    .back{display:inline-block}
+    .bubble{max-width:85%}
+    .msgs{padding:12px}
+  }
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login" id="login">
+  <form id="loginForm">
+    <h1>🔐 WhatsApp Inbox</h1>
+    <p>Enter the ADMIN_PASSWORD you set in Vercel.</p>
+    <label for="pass" class="hidden">Password</label>
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required />
+    <button class="primary" type="submit">Open inbox</button>
+    <div class="status-line bad" id="loginMsg" aria-live="polite"></div>
+  </form>
+</div>
+
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <aside class="side">
+    <div class="side-head">
+      <div class="brand"><div class="logo">S</div>SankalpTech</div>
+      <div>
+        <button class="icon-btn" type="button" id="newChat" title="New chat" aria-label="New chat">✚ New</button>
+        <button class="icon-btn" type="button" id="logout" title="Log out" aria-label="Log out">⎋</button>
+      </div>
+    </div>
+    <div class="search"><input id="search" type="search" placeholder="Search name or number" aria-label="Search chats" /></div>
+    <div class="chats" id="chatList"><div class="empty">Loading…</div></div>
+  </aside>
+
+  <!-- Conversation -->
+  <section class="main" id="main">
+    <div class="placeholder" id="placeholder">
+      <div><h2>WhatsApp Inbox</h2><p>Select a chat, or click <b>✚ New</b> to message a number.</p></div>
+    </div>
+
+    <div id="chatView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="main-head">
+        <button class="icon-btn back" type="button" id="back" aria-label="Back to chats">←</button>
+        <div class="avatar" id="hAvatar">?</div>
+        <div class="who"><b id="hName">—</b><span id="hPhone"></span></div>
+      </div>
+      <div class="banner hidden" id="windowBanner">⏰ No message from this person in the last 24 hours. Only <b>Template</b> messages will be delivered.</div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+
+      <div class="composer">
+        <div class="tabs" role="group" aria-label="Message type">
+          <button type="button" class="tab" data-kind="text" aria-pressed="true">💬 Text</button>
+          <button type="button" class="tab" data-kind="image" aria-pressed="false">🖼️ Image</button>
+          <button type="button" class="tab" data-kind="buttons" aria-pressed="false">🔘 Buttons card</button>
+          <button type="button" class="tab" data-kind="cta" aria-pressed="false">🔗 Link card</button>
+          <button type="button" class="tab" data-kind="list" aria-pressed="false">📋 List</button>
+          <button type="button" class="tab" data-kind="template" aria-pressed="false">📝 Template</button>
+        </div>
+
+        <form id="composeForm">
+          <div class="fields hidden" id="f-image">
+            <div class="wide"><label for="imgUrl">Image URL (https, JPG/PNG)</label><input id="imgUrl" placeholder="https://sankalptech21.github.io/cards/offer.png" /></div>
+          </div>
+          <div class="fields hidden" id="f-card">
+            <div><label for="cardImg">Header image URL (optional)</label><input id="cardImg" placeholder="https://…/card.png" /></div>
+            <div><label for="cardHead">…or header text (optional)</label><input id="cardHead" maxlength="60" placeholder="🎉 Special Offer" /></div>
+            <div><label for="cardFoot">Footer (optional)</label><input id="cardFoot" maxlength="60" placeholder="SankalpTech" /></div>
+          </div>
+          <div class="fields hidden" id="f-buttons">
+            <div><label for="b1">Button 1</label><input id="b1" maxlength="20" placeholder="Yes, interested" /></div>
+            <div><label for="b2">Button 2</label><input id="b2" maxlength="20" placeholder="Tell me more" /></div>
+            <div><label for="b3">Button 3</label><input id="b3" maxlength="20" placeholder="No thanks" /></div>
+          </div>
+          <div class="fields hidden" id="f-cta">
+            <div><label for="ctaText">Button text</label><input id="ctaText" maxlength="20" placeholder="Visit website" /></div>
+            <div><label for="ctaUrl">Link (https://)</label><input id="ctaUrl" placeholder="https://sankalptech21.github.io/" /></div>
+          </div>
+          <div class="fields hidden" id="f-list">
+            <div><label for="listBtn">Menu button text</label><input id="listBtn" maxlength="20" placeholder="View options" /></div>
+            <div class="wide"><label for="listRows">Options – one per line: Title | Description (max 10)</label>
+              <textarea id="listRows" rows="3" placeholder="Course A | Beginner level&#10;Course B | Advanced level"></textarea></div>
+          </div>
+          <div class="fields hidden" id="f-template">
+            <div><label for="tplName">Template name</label><input id="tplName" value="hello_world" /></div>
+            <div><label for="tplLang">Language code</label><input id="tplLang" value="en_US" /></div>
+          </div>
+
+          <div class="send-row">
+            <label for="body" class="hidden">Message</label>
+            <textarea id="body" rows="1" placeholder="Type a message"></textarea>
+            <button class="send" id="sendBtn" type="submit" aria-label="Send">➤</button>
+          </div>
+          <div class="status-line" id="sendMsg" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const safeUrl = (u) => /^https:\/\//i.test(u || "") ? u : "";
+  const colors = ["#7f66ff","#f15c6d","#00a884","#53bdeb","#ffbc38","#e26ab6","#03a2b5"];
+  const colorFor = (s) => colors[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % colors.length];
+
+  let key = localStorage.getItem("wa_admin_key") || "";
+  let chats = [];
+  let current = null;
+  let kind = "text";
+  let lastRender = "";
+  let pollTimer = null;
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "x-admin-key": key, ...(opts.headers || {}) } });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { showLogin("Wrong password."); throw new Error("unauthorized"); }
+    if (!r.ok) throw Object.assign(new Error(data.error || `Error ${r.status}`), data);
+    return data;
+  }
+
+  function showLogin(msg = "") { $("login").classList.remove("hidden"); $("loginMsg").textContent = msg; stopPoll(); }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    key = $("pass").value.trim();
+    if (!key) return;
+    try {
+      await api("/api/messages");
+      localStorage.setItem("wa_admin_key", key);
+      $("login").classList.add("hidden");
+      start();
+    } catch (err) {
+      if (err.message !== "unauthorized") $("loginMsg").textContent = err.message;
+    }
+  });
+
+  $("logout").addEventListener("click", () => { localStorage.removeItem("wa_admin_key"); key = ""; showLogin(); });
+
+  // ---------- Time helpers ----------
+  const fmtTime = (ts) => new Date(Number(ts)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  function fmtDay(ts) {
+    const d = new Date(Number(ts)), t = new Date();
+    const y = new Date(); y.setDate(t.getDate() - 1);
+    if (d.toDateString() === t.toDateString()) return "Today";
+    if (d.toDateString() === y.toDateString()) return "Yesterday";
+    return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  }
+  function listTime(ts) {
+    if (!ts) return "";
+    const d = new Date(Number(ts));
+    return d.toDateString() === new Date().toDateString() ? fmtTime(ts) : d.toLocaleDateString([], { day: "numeric", month: "short" });
+  }
+
+  // ---------- Chat list ----------
+  async function loadChats() {
+    try {
+      const data = await api("/api/messages");
+      chats = data.chats || [];
+      renderChats();
+    } catch (err) {
+      if (err.message !== "unauthorized") $("chatList").innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderChats() {
+    const q = $("search").value.trim().toLowerCase();
+    const list = chats.filter((c) => !q || (c.name || "").toLowerCase().includes(q) || c.phone.includes(q));
+    if (!list.length) {
+      $("chatList").innerHTML = `<div class="empty">${chats.length ? "No match." : "No chats yet.<br>Send “Hi” to your business number, or click ✚ New."}</div>`;
+      return;
+    }
+    $("chatList").innerHTML = list.map((c) => {
+      const name = c.name || "+" + c.phone;
+      const unread = Number(c.unread || 0);
+      return `<button type="button" class="chat-item ${current === c.phone ? "active" : ""}" data-phone="${esc(c.phone)}">
+        <div class="avatar" style="background:${colorFor(c.phone)}">${esc(name.replace(/^\+/, "").charAt(0).toUpperCase())}</div>
+        <div class="ci-main">
+          <div class="ci-top"><span class="ci-name">${esc(name)}</span><span class="ci-time">${esc(listTime(c.lastTs))}</span></div>
+          <div class="ci-bottom"><span class="ci-last">${esc(c.last || "")}</span>${unread && current !== c.phone ? `<span class="badge">${unread}</span>` : ""}</div>
+        </div></button>`;
+    }).join("");
+  }
+
+  $("chatList").addEventListener("click", (e) => {
+    const item = e.target.closest(".chat-item");
+    if (item) openChat(item.dataset.phone);
+  });
+  $("search").addEventListener("input", renderChats);
+
+  $("newChat").addEventListener("click", () => {
+    const raw = prompt("Enter WhatsApp number with country code (e.g. 917079972484).\n10-digit numbers get +91 added.");
+    if (raw === null) return;
+    let n = raw.replace(/\D/g, "");
+    if (n.length === 10) n = "91" + n;
+    if (n.length < 11 || n.length > 15) { alert("That number doesn't look right. Please include the country code."); return; }
+    openChat(n);
+  });
+
+  // ---------- Conversation ----------
+  function openChat(phone) {
+    current = phone;
+    lastRender = "";
+    $("placeholder").classList.add("hidden");
+    $("chatView").classList.remove("hidden");
+    $("app").classList.add("chat-open");
+    const c = chats.find((x) => x.phone === phone) || {};
+    setHeader(c.name, phone);
+    $("msgs").innerHTML = `<div class="day">Loading…</div>`;
+    renderChats();
+    loadMessages(true);
+  }
+
+  function setHeader(name, phone) {
+    $("hName").textContent = name || "+" + phone;
+    $("hPhone").textContent = "+" + phone;
+    $("hAvatar").textContent = (name || phone).charAt(0).toUpperCase();
+    $("hAvatar").style.background = colorFor(phone);
+  }
+
+  $("back").addEventListener("click", () => { $("app").classList.remove("chat-open"); current = null; renderChats(); });
+
+  async function loadMessages(scroll) {
+    if (!current) return;
+    const phone = current;
+    try {
+      const data = await api(`/api/messages?phone=${encodeURIComponent(phone)}`);
+      if (phone !== current) return;
+      if (data.meta?.name) setHeader(data.meta.name, phone);
+      renderMessages(data.messages || [], data.meta || {}, scroll);
+    } catch (err) {
+      if (err.message !== "unauthorized") $("msgs").innerHTML = `<div class="day">⚠️ ${esc(err.message)}</div>`;
+    }
+  }
+
+  function tick(m) {
+    if (m.dir !== "out") return "";
+    const s = m.status || "sent";
+    if (s === "failed") return `<span class="tick failed" title="${esc(m.error || "Failed")}">⚠</span>`;
+    if (s === "read") return `<span class="tick read" title="Read">✓✓</span>`;
+    if (s === "delivered") return `<span class="tick" title="Delivered">✓✓</span>`;
+    return `<span class="tick" title="Sent">✓</span>`;
+  }
+
+  function cardHtml(p, m) {
+    const i = p.interactive || {};
+    const h = i.header || {};
+    let btns = [];
+    if (i.type === "button") btns = (i.action?.buttons || []).map((b) => "↩ " + b.reply.title);
+    if (i.type === "cta_url") btns = ["🔗 " + (i.action?.parameters?.display_text || "Open")];
+    if (i.type === "list") btns = ["☰ " + (i.action?.button || "View options")];
+    const img = h.type === "image" ? safeUrl(h.image?.link) : "";
+    return `<div class="bubble out card">
+      ${img ? `<img src="${esc(img)}" alt="Card image" loading="lazy">` : ""}
+      ${h.type === "text" ? `<div class="c-head">${esc(h.text)}</div>` : ""}
+      <div class="c-body">${esc(i.body?.text || "")}</div>
+      ${i.footer?.text ? `<div class="c-foot">${esc(i.footer.text)}</div>` : ""}
+      <div class="meta">${fmtTime(m.ts)} ${tick(m)}</div>
+      ${m.error ? `<div class="err" style="padding:0 9px 4px">${esc(m.error)}</div>` : ""}
+      <div class="c-btns">${btns.map((b) => `<span class="c-btn">${esc(b)}</span>`).join("")}</div>
+    </div>`;
+  }
+
+  function msgHtml(m) {
+    const p = m.card;
+    if (m.dir === "out" && p?.type === "interactive") return cardHtml(p, m);
+    if (m.dir === "out" && p?.type === "image") {
+      const img = safeUrl(p.image?.link);
+      return `<div class="bubble out card">${img ? `<img src="${esc(img)}" alt="Sent image" loading="lazy">` : ""}
+        ${p.image?.caption ? `<div class="c-body">${esc(p.image.caption)}</div>` : ""}
+        <div class="meta">${fmtTime(m.ts)} ${tick(m)}</div>${m.error ? `<div class="err" style="padding:0 9px 4px">${esc(m.error)}</div>` : ""}</div>`;
+    }
+    return `<div class="bubble ${m.dir === "in" ? "in" : "out"}">${esc(m.text)}
+      <div class="meta">${fmtTime(m.ts)} ${tick(m)}</div>${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}</div>`;
+  }
+
+  function renderMessages(list, meta, scroll) {
+    const sig = JSON.stringify(list.map((m) => [m.id, m.status, m.ts]));
+    const lastIn = Number(meta.lastIn || 0);
+    $("windowBanner").classList.toggle("hidden", Date.now() - lastIn < 24 * 3600 * 1000);
+    if (sig === lastRender) return;
+    const box = $("msgs");
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    lastRender = sig;
+    if (!list.length) { box.innerHTML = `<div class="day">No messages yet. Say hello 👋</div>`; return; }
+    let html = "", lastDay = "";
+    for (const m of list) {
+      const day = fmtDay(m.ts);
+      if (day !== lastDay) { html += `<div class="day">${esc(day)}</div>`; lastDay = day; }
+      html += msgHtml(m);
+    }
+    box.innerHTML = html;
+    if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  // ---------- Composer ----------
+  const show = (id, on) => $(id).classList.toggle("hidden", !on);
+  const placeholders = {
+    text: "Type a message", image: "Caption (optional)", buttons: "Card text, e.g. 🎉 Get 20% off this week!",
+    cta: "Card text, e.g. Check out our new website 🚀", list: "List text, e.g. Choose a course 👇", template: "(templates use their approved text)",
+  };
+
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+    kind = t.dataset.kind;
+    document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-pressed", String(x === t)));
+    show("f-image", kind === "image");
+    show("f-card", ["buttons", "cta"].includes(kind));
+    show("f-buttons", kind === "buttons");
+    show("f-cta", kind === "cta");
+    show("f-list", kind === "list");
+    show("f-template", kind === "template");
+    $("body").placeholder = placeholders[kind];
+    $("body").disabled = kind === "template";
+    $("sendMsg").textContent = "";
+    $("sendMsg").className = "status-line";
+  }));
+
+  $("body").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px"; });
+  $("body").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && kind === "text") { e.preventDefault(); $("composeForm").requestSubmit(); }
+  });
+
+  function collect() {
+    const v = (id) => $(id).value.trim();
+    const b = { to: current, kind, body: v("body") };
+    if (kind === "image") { b.imageUrl = v("imgUrl"); b.caption = v("body"); }
+    if (kind === "buttons" || kind === "cta") { b.imageUrl = v("cardImg"); b.headerText = v("cardHead"); b.footer = v("cardFoot"); }
+    if (kind === "buttons") b.buttons = [v("b1"), v("b2"), v("b3")];
+    if (kind === "cta") { b.buttonText = v("ctaText"); b.url = v("ctaUrl"); }
+    if (kind === "list") {
+      b.buttonText = v("listBtn");
+      b.rows = v("listRows").split("\n").map((l) => { const [title, ...d] = l.split("|"); return { title: (title || "").trim(), description: d.join("|").trim() }; });
+    }
+    if (kind === "template") { b.templateName = v("tplName"); b.lang = v("tplLang"); }
+    if (b.imageUrl && !/^https:\/\//i.test(b.imageUrl)) throw new Error("Image URL must start with https://");
+    if (kind !== "template" && kind !== "image" && !b.body) throw new Error("Please type the message text.");
+    return b;
+  }
+
+  $("composeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!current) return;
+    const msg = $("sendMsg");
+    let payload;
+    try { payload = collect(); } catch (err) { msg.textContent = "⚠️ " + err.message; msg.className = "status-line bad"; return; }
+    $("sendBtn").disabled = true;
+    msg.textContent = "Sending…"; msg.className = "status-line";
+    try {
+      await api("/api/send", { method: "POST", body: JSON.stringify(payload) });
+      msg.textContent = "✅ Sent";
+      $("body").value = ""; $("body").style.height = "auto";
+      await loadMessages(true);
+      loadChats();
+    } catch (err) {
+      if (err.message !== "unauthorized") {
+        msg.textContent = `⚠️ ${err.message}${err.code ? ` (code ${err.code})` : ""}${err.hint ? " – " + err.hint : ""}`;
+        msg.className = "status-line bad";
+      }
+    } finally {
+      $("sendBtn").disabled = false;
+    }
+  });
+
+  // ---------- Polling ----------
+  function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+  function start() {
+    stopPoll();
+    loadChats();
+    pollTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadChats();
+      loadMessages(false);
+    }, 4000);
+  }
+
+  if (key) { $("login").classList.add("hidden"); start(); } else { showLogin(); }
+})();
+</script>
+</body>
+</html>
