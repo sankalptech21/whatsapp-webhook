@@ -7,7 +7,7 @@
 <style>
   :root{
     --bg:#eae6df; --panel:#ffffff; --side:#ffffff; --line:#e9edef; --text:#111b21; --muted:#667781;
-    --brand:#00a884; --brand-dark:#008069; --in:#ffffff; --out:#d9fdd3; --chatbg:#efeae2; --chip:#f0f2f5;
+    --brand:#00a884; --in:#ffffff; --out:#d9fdd3; --chatbg:#efeae2; --chip:#f0f2f5;
     --danger:#d93025; --shadow:0 1px .5px rgba(11,20,26,.13);
   }
   @media (prefers-color-scheme: dark){
@@ -19,7 +19,6 @@
   button{cursor:pointer}
   :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .app{display:flex;height:100vh;max-width:1500px;margin:0 auto;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.08)}
-  /* Sidebar */
   .side{width:360px;min-width:280px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--side)}
   .side-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--chip)}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700}
@@ -40,7 +39,6 @@
   .ci-last{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .badge{background:var(--brand);color:#fff;border-radius:12px;font-size:12px;padding:1px 7px;flex:none}
   .empty{padding:30px 20px;color:var(--muted);text-align:center;font-size:14px}
-  /* Main */
   .main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--chatbg)}
   .main-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--chip);border-left:1px solid var(--line)}
   .main-head .who{flex:1;min-width:0}
@@ -59,7 +57,6 @@
   .tick.read{color:#53bdeb}
   .tick.failed{color:var(--danger);letter-spacing:0}
   .err{font-size:12px;color:var(--danger);margin-top:2px}
-  /* WhatsApp-style card */
   .card{padding:0;overflow:hidden;white-space:normal}
   .card img{display:block;width:100%;max-height:260px;object-fit:cover;background:#ccc}
   .card .c-head{font-weight:700;padding:8px 9px 0}
@@ -69,14 +66,21 @@
   .card .c-btns{border-top:1px solid rgba(127,127,127,.25)}
   .card .c-btn{display:block;text-align:center;padding:9px;color:#027eb5;font-weight:600;border-top:1px solid rgba(127,127,127,.18)}
   .card .c-btn:first-child{border-top:0}
-  @media (prefers-color-scheme: dark){ .card .c-btn{color:#53bdeb} .banner{background:#3b3000;color:#ffe9a3} }
-  /* Composer */
+  .media-box{min-width:200px;min-height:60px;display:grid;place-items:center;color:var(--muted);font-size:13px;white-space:normal}
+  .media-box img,.media-box video{display:block;max-width:100%;max-height:320px;border-radius:6px}
+  .media-box img{cursor:zoom-in}
+  .media-box audio{width:240px;max-width:100%}
+  .media-box a{color:#027eb5;font-weight:600;text-decoration:none}
+  .cap{padding-top:4px;white-space:pre-wrap}
+  .viewer{position:fixed;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;z-index:20;padding:16px;cursor:zoom-out}
+  .viewer img{max-width:100%;max-height:100%;border-radius:6px}
+  @media (prefers-color-scheme: dark){ .card .c-btn,.media-box a{color:#53bdeb} .banner{background:#3b3000;color:#ffe9a3} }
   .composer{background:var(--chip);border-top:1px solid var(--line);padding:8px 12px}
   .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .tab{border:1px solid var(--line);background:var(--panel);padding:5px 11px;border-radius:16px;font-size:13px}
   .tab[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
   .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-bottom:6px}
-  .fields input,.fields textarea,.fields select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  .fields input,.fields textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
   .fields .wide{grid-column:1/-1}
   .fields label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
   .send-row{display:flex;gap:8px;align-items:flex-end}
@@ -87,13 +91,13 @@
   .status-line.bad{color:var(--danger)}
   .placeholder{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
   .placeholder h2{color:var(--text);font-weight:400}
-  /* Login */
   .login{position:fixed;inset:0;background:linear-gradient(160deg,#00a884 0 220px,var(--bg) 220px);display:grid;place-items:center;padding:16px;z-index:10}
   .login form{background:var(--panel);padding:28px;border-radius:12px;width:min(380px,100%);box-shadow:0 10px 30px rgba(0,0,0,.15)}
   .login h1{font-size:20px;margin:0 0 6px}
   .login p{color:var(--muted);font-size:14px;margin:0 0 16px}
   .login input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);margin-bottom:10px}
   .primary{background:var(--brand);color:#fff;border:0;padding:10px 16px;border-radius:8px;width:100%;font-weight:600}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .hidden{display:none!important}
   @media (max-width:760px){
     .side{width:100%;min-width:0;border-right:0}
@@ -107,12 +111,11 @@
 </head>
 <body>
 
-<!-- Login -->
 <div class="login" id="login">
   <form id="loginForm">
     <h1>🔐 WhatsApp Inbox</h1>
     <p>Enter the ADMIN_PASSWORD you set in Vercel.</p>
-    <label for="pass" class="hidden">Password</label>
+    <label for="pass" class="sr">Password</label>
     <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required />
     <button class="primary" type="submit">Open inbox</button>
     <div class="status-line bad" id="loginMsg" aria-live="polite"></div>
@@ -120,7 +123,6 @@
 </div>
 
 <div class="app" id="app">
-  <!-- Sidebar -->
   <aside class="side">
     <div class="side-head">
       <div class="brand"><div class="logo">S</div>SankalpTech</div>
@@ -133,7 +135,6 @@
     <div class="chats" id="chatList"><div class="empty">Loading…</div></div>
   </aside>
 
-  <!-- Conversation -->
   <section class="main" id="main">
     <div class="placeholder" id="placeholder">
       <div><h2>WhatsApp Inbox</h2><p>Select a chat, or click <b>✚ New</b> to message a number.</p></div>
@@ -187,7 +188,7 @@
           </div>
 
           <div class="send-row">
-            <label for="body" class="hidden">Message</label>
+            <label for="body" class="sr">Message</label>
             <textarea id="body" rows="1" placeholder="Type a message"></textarea>
             <button class="send" id="sendBtn" type="submit" aria-label="Send">➤</button>
           </div>
@@ -197,6 +198,8 @@
     </div>
   </section>
 </div>
+
+<div class="viewer hidden" id="viewer" role="dialog" aria-label="Photo viewer"><img id="viewerImg" alt="Full size photo" /></div>
 
 <script>
 (() => {
@@ -239,7 +242,6 @@
 
   $("logout").addEventListener("click", () => { localStorage.removeItem("wa_admin_key"); key = ""; showLogin(); });
 
-  // ---------- Time helpers ----------
   const fmtTime = (ts) => new Date(Number(ts)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   function fmtDay(ts) {
     const d = new Date(Number(ts)), t = new Date();
@@ -372,6 +374,12 @@
         ${p.image?.caption ? `<div class="c-body">${esc(p.image.caption)}</div>` : ""}
         <div class="meta">${fmtTime(m.ts)} ${tick(m)}</div>${m.error ? `<div class="err" style="padding:0 9px 4px">${esc(m.error)}</div>` : ""}</div>`;
     }
+    if (m.dir === "in" && m.media?.id) {
+      return `<div class="bubble in">
+        <div class="media-box" data-media="${esc(m.media.id)}" data-kind="${esc(m.kind)}" data-name="${esc(m.media.filename || m.kind)}">Loading ${esc(m.kind)}…</div>
+        ${m.media.caption ? `<div class="cap">${esc(m.media.caption)}</div>` : ""}
+        <div class="meta">${fmtTime(m.ts)}</div></div>`;
+    }
     return `<div class="bubble ${m.dir === "in" ? "in" : "out"}">${esc(m.text)}
       <div class="meta">${fmtTime(m.ts)} ${tick(m)}</div>${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}</div>`;
   }
@@ -382,7 +390,7 @@
     $("windowBanner").classList.toggle("hidden", Date.now() - lastIn < 24 * 3600 * 1000);
     if (sig === lastRender) return;
     const box = $("msgs");
-    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    const stick = scroll || box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     lastRender = sig;
     if (!list.length) { box.innerHTML = `<div class="day">No messages yet. Say hello 👋</div>`; return; }
     let html = "", lastDay = "";
@@ -392,8 +400,48 @@
       html += msgHtml(m);
     }
     box.innerHTML = html;
-    if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+    if (stick) box.scrollTop = box.scrollHeight;
+    box.querySelectorAll("[data-media]").forEach((el) => loadMedia(el, stick));
   }
+
+  // ---------- Incoming media (photos, videos, audio, documents) ----------
+  const mediaCache = {};
+  function getMediaUrl(id) {
+    if (!mediaCache[id]) {
+      mediaCache[id] = fetch(`/api/media?id=${encodeURIComponent(id)}`, { headers: { "x-admin-key": key } })
+        .then(async (r) => {
+          if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `Error ${r.status}`); }
+          return URL.createObjectURL(await r.blob());
+        })
+        .catch((e) => { delete mediaCache[id]; throw e; });
+    }
+    return mediaCache[id];
+  }
+
+  async function loadMedia(el, stick) {
+    const { media: id, kind: k, name } = el.dataset;
+    try {
+      const url = await getMediaUrl(id);
+      if (!el.isConnected) return;
+      if (k === "image" || k === "sticker") {
+        el.innerHTML = `<img src="${url}" alt="Received ${esc(k)}">`;
+        el.querySelector("img").addEventListener("click", () => { $("viewerImg").src = url; $("viewer").classList.remove("hidden"); });
+      } else if (k === "video") {
+        el.innerHTML = `<video src="${url}" controls preload="metadata"></video>`;
+      } else if (k === "audio") {
+        el.innerHTML = `<audio src="${url}" controls></audio>`;
+      } else {
+        el.innerHTML = `<a href="${url}" download="${esc(name)}">📄 Download ${esc(name)}</a>`;
+      }
+      const media = el.querySelector("img,video");
+      if (media && stick) media.addEventListener(k === "video" ? "loadedmetadata" : "load", () => { $("msgs").scrollTop = $("msgs").scrollHeight; }, { once: true });
+    } catch (e) {
+      if (el.isConnected) el.textContent = "⚠️ Could not load: " + e.message;
+    }
+  }
+
+  $("viewer").addEventListener("click", () => $("viewer").classList.add("hidden"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("viewer").classList.add("hidden"); });
 
   // ---------- Composer ----------
   const show = (id, on) => $(id).classList.toggle("hidden", !on);
